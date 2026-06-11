@@ -17,7 +17,7 @@ from data.loaders import get_cifar_loader
 
 # ## Constants (parameters) initialization
 device_id = [0,1,2,3]
-num_workers = 2  # Colab 只有 2 核，本地可改回 4
+num_workers = 0  # Windows 必须为 0（无 __main__ guard），Colab/Linux 可改为 2
 batch_size = 128
 
 # add our package dir to path 
