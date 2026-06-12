@@ -1,0 +1,4 @@
+Optimizer	Best Val Acc	Final Train Loss
+SGD	0.446200	1.557174
+SGD+Momentum	0.770900	0.428127
+Adam	0.763700	0.332054

@@ -1,0 +1,6 @@
+Model	Corr	Var	Mean	Max Δ	Mean Δ	Std Δ
+VGG_A	0.277630	0.023893	0.486596	0.848038	0.143760	0.117458
+VGG_A_BN	0.617524	0.102724	0.701804	4.012996	0.199767	0.196064
+
+Δ max reduction:  -373.21%
+Δ mean reduction: -38.96%

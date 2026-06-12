@@ -143,6 +143,7 @@ def train(model, optimizer, criterion, train_loader, val_loader,
             loss_list.append(loss.item())
             learning_curve[epoch] += loss.item()
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             grad.append(model.classifier[-1].weight.grad.clone().norm().item())
             optimizer.step()
 
@@ -253,12 +254,14 @@ class MSEClassificationLoss(nn.Module):
 # ============================================================================
 EPO = 8
 SEED = 2020
+WEIGHT_DECAY = 1e-4
+ACT_LR_MAP = {'relu': 1e-3, 'leaky_relu': 5e-4, 'elu': 5e-4}
 
 # --- Initial VGG_A baseline ---
 set_random_seeds(seed_value=SEED, device=device)
 model = VGG_A()
 train_loss, train_acc, val_acc, step_losses, step_grads = train(
-    model, torch.optim.Adam(model.parameters(), lr=1e-3),
+    model, torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=WEIGHT_DECAY),
     nn.CrossEntropyLoss(), train_loader, val_loader, epochs_n=EPO,
     run_id='initial_vgg'
 )
@@ -273,7 +276,7 @@ for lr in learning_rates:
     set_random_seeds(seed_value=SEED, device=device)
     m = VGG_A()
     _, _, _, step_losses_lr, _ = train(
-        m, torch.optim.Adam(m.parameters(), lr=lr),
+        m, torch.optim.Adam(m.parameters(), lr=lr, weight_decay=WEIGHT_DECAY),
         nn.CrossEntropyLoss(), train_loader, val_loader, epochs_n=EPO,
         run_id=f'll_vgg_lr{lr}'
     )
@@ -300,8 +303,9 @@ act_results = {}
 for act_name in ['relu', 'leaky_relu', 'elu']:
     set_random_seeds(seed_value=SEED, device=device)
     m = VGG_A_Configurable(activation=act_name, use_bn=False, use_dropout=False)
+    lr = ACT_LR_MAP[act_name]
     tl, ta, va, _, _ = train(
-        m, torch.optim.Adam(m.parameters(), lr=EXP_LR),
+        m, torch.optim.Adam(m.parameters(), lr=lr, weight_decay=WEIGHT_DECAY),
         nn.CrossEntropyLoss(), train_loader, val_loader, epochs_n=EPO,
         run_id=f'stage1_{act_name}'
     )
@@ -336,7 +340,7 @@ for loss_name, loss_fn in [('CrossEntropy', nn.CrossEntropyLoss()),
     set_random_seeds(seed_value=SEED, device=device)
     m = VGG_A_Configurable(activation=best_act, use_bn=False, use_dropout=False)
     tl, ta, va, _, _ = train(
-        m, torch.optim.Adam(m.parameters(), lr=EXP_LR), loss_fn,
+        m, torch.optim.Adam(m.parameters(), lr=EXP_LR, weight_decay=WEIGHT_DECAY), loss_fn,
         train_loader, val_loader, epochs_n=EPO,
         run_id=f'stage2_{loss_name}'
     )
@@ -496,7 +500,7 @@ set_random_seeds(seed_value=SEED, device=device)
 model_bn_2 = VGG_A_BatchNorm()
 print(f"VGG_A_BatchNorm params: {get_number_of_parameters(model_bn_2):,}")
 bn_loss_2, bn_train_acc_2, bn_val_acc_2, bn_step_losses_2, bn_grads_norms_2 = train(
-    model_bn_2, torch.optim.Adam(model_bn_2.parameters(), lr=1e-3),
+    model_bn_2, torch.optim.Adam(model_bn_2.parameters(), lr=1e-3, weight_decay=WEIGHT_DECAY),
     nn.CrossEntropyLoss(), train_loader, val_loader, epochs_n=EPO,
     run_id='bn_train'
 )
@@ -533,7 +537,7 @@ for lr in learning_rates:
     set_random_seeds(seed_value=SEED, device=device)
     m = VGG_A_BatchNorm()
     _, _, _, bn_step_losses, _ = train(
-        m, torch.optim.Adam(m.parameters(), lr=lr),
+        m, torch.optim.Adam(m.parameters(), lr=lr, weight_decay=WEIGHT_DECAY),
         nn.CrossEntropyLoss(), train_loader, val_loader, epochs_n=EPO,
         run_id=f'll_bn_lr{lr}'
     )

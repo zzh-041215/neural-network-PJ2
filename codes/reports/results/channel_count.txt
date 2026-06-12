@@ -1,0 +1,3 @@
+Channels	Parameters	Best Val Acc	Final Train Loss
+Base [32,64,128]	373,322	0.754700	0.327840
+Wider [64,128,256]	1,488,010	0.780300	0.114470
