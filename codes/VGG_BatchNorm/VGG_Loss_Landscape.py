@@ -148,7 +148,13 @@ def train(model, optimizer, criterion, train_loader, val_loader, scheduler=None,
 
         losses_list.append(loss_list)
         grads.append(grad)
-        display.clear_output(wait=True)
+        # clear_output 仅在 IPython/Jupyter 环境下有效，终端运行时会自动跳过
+        try:
+            from IPython import get_ipython
+            if get_ipython() is not None:
+                display.clear_output(wait=True)
+        except Exception:
+            pass
         f, axes = plt.subplots(1, 2, figsize=(15, 3))
 
         learning_curve[epoch] /= batches_n
@@ -190,6 +196,7 @@ def train(model, optimizer, criterion, train_loader, val_loader, scheduler=None,
         axes[1].legend()
         axes[1].grid(True, alpha=0.3)
         plt.savefig(os.path.join(figures_path, 'train_curves.png'))
+        plt.close(f)  # 释放 figure 对象，避免内存泄漏
         ## --------------------
 
     return learning_curve, train_accuracy_curve, val_accuracy_curve, losses_list, grads
@@ -239,7 +246,7 @@ for lr in learning_rates:
     model = VGG_A()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     criterion = nn.CrossEntropyLoss()
-    _, _, _, _, step_losses, _ = train(
+    _, _, _, step_losses, _ = train(
         model, optimizer, criterion, train_loader, val_loader, epochs_n=epo
     )
     # step_losses 是 list[list[float]]：每个 epoch 一个 list of step losses
