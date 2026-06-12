@@ -105,7 +105,13 @@ def train(model, optimizer, criterion, train_loader, val_loader,
 
     # ----- 断点恢复 -----
     if run_id is not None:
+        done_path = os.path.join(CKPT_DIR, f'{run_id}_done.pth')
         ckpt_path = os.path.join(CKPT_DIR, f'{run_id}.pth')
+        if os.path.exists(done_path):
+            ckpt = torch.load(done_path, map_location=device, weights_only=False)
+            print(f'  [SKIP] {run_id}: already completed, returning cached results')
+            return (ckpt['learning_curve'], ckpt['train_accuracy_curve'],
+                    ckpt['val_accuracy_curve'], ckpt['losses_list'], ckpt['grads'])
         if os.path.exists(ckpt_path):
             ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
             model.load_state_dict(ckpt['model_state_dict'])
@@ -245,7 +251,7 @@ class MSEClassificationLoss(nn.Module):
 # ============================================================================
 # Part 1: Initial Training + Loss Landscape
 # ============================================================================
-EPO = 20
+EPO = 8
 SEED = 2020
 
 # --- Initial VGG_A baseline ---

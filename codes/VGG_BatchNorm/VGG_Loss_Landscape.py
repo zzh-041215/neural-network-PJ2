@@ -310,7 +310,7 @@ plot_loss_landscape(max_curve, min_curve)
 # Stage 4 (1.4): Channels    — [32,64,128] / [64,128,256]   (固定: best act + best loss + best wd)
 # ============================================================================
 
-EPO_EXP = 20  # 统一 epochs 数
+EPO_EXP = 8  # 统一 epochs 数
 LR_EXP = 1e-3
 SEED_EXP = 2020
 
