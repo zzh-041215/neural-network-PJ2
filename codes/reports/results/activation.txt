@@ -1,4 +1,4 @@
 Activation	Best Val Acc	Final Train Loss
-relu	0.763700	0.332054
-leaky_relu	0.803800	1050.789927
-elu	0.780800	0.240816
+relu	0.747700	0.556209
+leaky_relu	0.797100	0.360242
+elu	0.763300	0.497215

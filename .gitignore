@@ -1,6 +1,22 @@
-/data
+/data/
+
+# Keep codes/data tracked
+!/codes/data/
+!/codes/data/**
+
+# Python cache and compiled files
+__pycache__/
+**/__pycache__/
+*.pyc
 
 *.bib
 *.md
 *.aux
 *.synctex.gz
+*.zip
+
+# Ignore generated model/checkpoint folders (root and report outputs)
+/models/
+/ckpt2/
+/codes/reports/models/
+/codes/reports/ckpt2/

@@ -1,3 +1,3 @@
-VGG_A mean_width=0.466877 max=2.857280 std=0.118901
-VGG_A_BN mean_width=0.410353 max=3.558794 std=0.198743
-Reduction: 12.11%
+VGG_A mean_width=0.244265 max=0.594023 std=0.090347
+VGG_A_BN mean_width=0.388918 max=3.164806 std=0.112328
+Reduction: -59.22%

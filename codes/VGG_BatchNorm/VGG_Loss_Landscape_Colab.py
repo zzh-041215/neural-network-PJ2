@@ -207,6 +207,21 @@ def train(model, optimizer, criterion, train_loader, val_loader,
 
     # ----- 训练完成，清除 checkpoint -----
     if run_id is not None:
+        # 保存最终模型到 reports/models
+        try:
+            os.makedirs(models_path, exist_ok=True)
+            final_model_path = os.path.join(models_path, f'{run_id}_final.pth')
+            saved_epoch = locals().get('epoch', start_epoch - 1)
+            torch.save({
+                'epoch': saved_epoch,
+                'model_state_dict': model.state_dict(),
+                'optimizer_state_dict': optimizer.state_dict(),
+                'accuracy': max_val_accuracy,
+            }, final_model_path)
+            print(f'  [SAVED] Final model saved to {final_model_path}')
+        except Exception as e:
+            print(f'  [WARN] Could not save final model: {e}')
+
         ckpt_path = os.path.join(CKPT_DIR, f'{run_id}.pth')
         if os.path.exists(ckpt_path):
             os.remove(ckpt_path)
@@ -285,8 +300,22 @@ for lr in learning_rates:
     np.savetxt(os.path.join(loss_save_path, f'loss_lr_{lr}.txt'), flat, fmt='%.6f')
 
 min_len = min(len(c) for c in all_loss_curves)
-max_curve = [max(c[t] for c in all_loss_curves) for t in range(min_len)]
-min_curve = [min(c[t] for c in all_loss_curves) for t in range(min_len)]
+# 使用百分位替代简单的 max/min，以抑制单次离群大值对 max_curve 的影响
+vals = np.array([c[:min_len] for c in all_loss_curves])
+# 若某一条整曲线明显偏大（例如训练失败导致始终很高），在计算前先过滤掉它
+medians = np.array([np.median(c[:min_len]) for c in all_loss_curves])
+med_med = np.median(medians)
+mad = np.median(np.abs(medians - med_med))
+threshold = med_med + max(5.0 * (mad if mad > 0 else 1e-6), 1e0)
+keep_idx = np.where(medians <= threshold)[0]
+if len(keep_idx) < len(all_loss_curves):
+    print(f"[INFO] Filtering out {len(all_loss_curves)-len(keep_idx)} outlier loss curve(s) for VGG_A before percentile.")
+    vals = vals[keep_idx]
+if vals.size == 0:
+    vals = np.array([c[:min_len] for c in all_loss_curves])
+
+max_curve = np.percentile(vals, 95, axis=0).tolist()
+min_curve = np.percentile(vals, 5, axis=0).tolist()
 plot_loss_landscape(max_curve, min_curve)
 
 # ============================================================================
@@ -546,8 +575,22 @@ for lr in learning_rates:
     np.savetxt(os.path.join(bn_loss_save_dir, f'bn_loss_lr_{lr}.txt'), flat_bn, fmt='%.6f')
 
 bn_min_len = min(len(c) for c in bn_all_curves_2)
-bn_max_curve_2 = [max(c[t] for c in bn_all_curves_2) for t in range(bn_min_len)]
-bn_min_curve_2 = [min(c[t] for c in bn_all_curves_2) for t in range(bn_min_len)]
+# 同样使用百分位来减少单次大幅波动的影响
+bn_vals = np.array([c[:bn_min_len] for c in bn_all_curves_2])
+# 过滤掉整条曲线明显偏大的异常曲线（训练失败等）
+bn_medians = np.array([np.median(c[:bn_min_len]) for c in bn_all_curves_2])
+bn_med_med = np.median(bn_medians)
+bn_mad = np.median(np.abs(bn_medians - bn_med_med))
+bn_threshold = bn_med_med + max(5.0 * (bn_mad if bn_mad > 0 else 1e-6), 1e0)
+bn_keep_idx = np.where(bn_medians <= bn_threshold)[0]
+if len(bn_keep_idx) < len(bn_all_curves_2):
+    print(f"[INFO] Filtering out {len(bn_all_curves_2)-len(bn_keep_idx)} outlier loss curve(s) for BN before percentile.")
+    bn_vals = bn_vals[bn_keep_idx]
+if bn_vals.size == 0:
+    bn_vals = np.array([c[:bn_min_len] for c in bn_all_curves_2])
+
+bn_max_curve_2 = np.percentile(bn_vals, 95, axis=0).tolist()
+bn_min_curve_2 = np.percentile(bn_vals, 5, axis=0).tolist()
 
 # Side-by-side plot
 common_len = min(len(vgg_max_curve_2), len(bn_max_curve_2))
