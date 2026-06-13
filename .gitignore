@@ -11,9 +11,15 @@ __pycache__/
 
 *.bib
 *.md
+*.tex
+*.fdb_latexmk
+*.fls
+*.log
+*.out
 *.aux
 *.synctex.gz
 *.zip
+*.tar.gz
 
 # Ignore generated model/checkpoint folders (root and report outputs)
 /models/
